@@ -90,6 +90,10 @@ html.prompting,html.prompting body{background:#000}
 #count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40vw;font-weight:700;color:var(--acc);background:rgba(0,0,0,.6);pointer-events:none}
 #bar{position:absolute;left:0;right:0;bottom:0;padding:24px 10px max(12px, calc(env(safe-area-inset-bottom) - 12px));display:flex;flex-direction:column;gap:8px;align-items:center;background:linear-gradient(transparent,rgba(0,0,0,.94) 30%);transition:opacity .3s}
 #bar.fade,#status.fade{opacity:0;pointer-events:none}
+#bBack{background:#c0392b!important;color:#fff}
+/* 180°: valdymas viršuje ir apverstas – patogu, kai telefonas teleprompteryje guli „nuo tavęs“ */
+#prompt.barflip #bar{top:0;bottom:auto;transform:rotate(180deg);padding-bottom:calc(env(safe-area-inset-top) + 8px)}
+#prompt.barflip #status{top:auto;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%) rotate(180deg)}
 #bar .r{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
 #bar button.b{min-width:50px;min-height:48px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.13);font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center}
 #bar button.b.on{background:var(--acc);color:#111}
@@ -201,19 +205,18 @@ html.prompting,html.prompting body{background:#000}
       <button class="b" id="bTop" aria-label="Į pradžią">⤒</button>
     </div>
     <div class="r">
-      <button class="b" id="bPrev" aria-label="Ankstesnis tekstas">‹</button>
       <button class="b" id="bMinus" aria-label="Mažesnis šriftas">A−</button>
       <button class="b" id="bPlus" aria-label="Didesnis šriftas">A+</button>
       <button class="b" id="bMirror" aria-label="Veidrodis">⇋</button>
       <button class="b" id="bMark" aria-label="Žymeklio vieta">⇕</button>
-      <button class="b" id="bNext" aria-label="Kitas tekstas">›</button>
+      <button class="b" id="bFlip" aria-label="Apversti valdymą">180°</button>
     </div>
   </div>
 </section>
 
 <script>
 {
-const APP_VERSION = 'v0.5';
+const APP_VERSION = 'v0.6';
 const WS_URL = 'wss://stt-rt.soniox.com/transcribe-websocket';
 const MODEL = 'stt-rt-v6';
 const WPM = 130; // vidutinis skaitymo greitis (žodžiai per min.)
@@ -235,7 +238,8 @@ const st = {
   mode: store.get('mode', 'voice'),
   enEngine: store.get('enEngine', 'apple'),
   speed: +store.get('speed', '5'),
-  hilite: store.get('hilite', '1') === '1'
+  hilite: store.get('hilite', '1') === '1',
+  barFlip: store.get('barflip', '0') === '1'
 };
 let scripts = [];
 try { scripts = JSON.parse(store.get('scripts', '[]')) || []; } catch (e) { scripts = []; }
@@ -372,6 +376,8 @@ function applyLook() {
   t.style.padding = my + 'px max(4vw, calc(env(safe-area-inset-left) + 12px)) 75vh';
   t.classList.toggle('mirror', st.mirror);
   t.classList.toggle('plain', !st.hilite);
+  $('prompt').classList.toggle('barflip', st.barFlip);
+  $('bFlip').classList.toggle('on', st.barFlip);
   $('marker').style.top = my + 'px';
   $('bMirror').classList.toggle('on', st.mirror);
 }
@@ -712,17 +718,11 @@ function startPrompt(i) {
   cur = i;
   show('prompt'); document.documentElement.classList.add('prompting');
   buildText(); applyMode();
-  $('bPrev').classList.toggle('hidden', scripts.length < 2); $('bNext').classList.toggle('hidden', scripts.length < 2);
   setScroll(0); target = 0; autoPos = 0; paint();
   wake(true); loop();
   playing = false; counting = false; needCount = true; setPlayBtn(false);
   status((st.mode === 'auto' ? 'Rankinis' : 'Balsas') + ' · paspausk ▶');
   showBar(true);
-}
-function switchScript(step) {
-  const n = scripts.length; if (n < 2) return;
-  pause(); closeWs(); listening = false;
-  startPrompt((cur + step + n) % n);
 }
 
 /* ---------- Ekrano neužgesinimas ---------- */
@@ -762,8 +762,6 @@ $('bar').addEventListener('input', () => showBar());
 $('bBack').addEventListener('click', () => { if (markEdit) setMarkEdit(false); document.documentElement.classList.remove('prompting'); clearInterval(countTimer); counting = false; $('count').classList.add('hidden'); stopAll(); wake(false); renderList(); show('lib'); });
 $('bPlay').addEventListener('click', toggle);
 $('bTop').addEventListener('click', () => { finalText = ''; recBase = ''; recSession = ''; moveTo(-1); needCount = true; });
-$('bPrev').addEventListener('click', () => switchScript(-1));
-$('bNext').addEventListener('click', () => switchScript(1));
 function setSpeed(v) { st.speed = Math.max(1, Math.min(20, v)); store.set('speed', st.speed); $('spdRange').value = st.speed; $('spdVal').textContent = st.speed; showBar(); }
 $('spdRange').addEventListener('input', e => setSpeed(+e.target.value));
 $('bSlow').addEventListener('click', () => setSpeed(st.speed - 1));
@@ -772,6 +770,7 @@ function realign() { setTargetFromPos(); if (st.mode === 'auto' || markEdit) { a
 function resize(d) { st.size = Math.max(24, Math.min(110, st.size + d)); store.set('size', st.size); applyLook(); realign(); }
 $('bMinus').addEventListener('click', () => resize(-6));
 $('bPlus').addEventListener('click', () => resize(6));
+$('bFlip').addEventListener('click', () => { st.barFlip = !st.barFlip; store.set('barflip', st.barFlip ? '1' : '0'); applyLook(); });
 $('bMirror').addEventListener('click', () => { st.mirror = !st.mirror; store.set('mirror', st.mirror ? '1' : '0'); applyLook(); });
 window.addEventListener('resize', () => { if (cur >= 0 && !$('prompt').classList.contains('hidden')) { applyLook(); realign(); } });
 
