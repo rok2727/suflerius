@@ -1,5 +1,5 @@
 // Suflerius: offline cache. Publikavimo skriptas pats pakeičia versiją.
-const V = 'suflerius-202612130106';
+const V = 'suflerius-202612130113';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
