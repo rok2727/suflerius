@@ -11,161 +11,343 @@
 <meta name="apple-mobile-web-app-title" content="Suflerius">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-:root{--bg:#0d0d0d;--card:#1a1a1a;--fg:#f2f2f2;--mut:#8c8c8c;--line:#2c2c2c;--acc:#ffd84a;--bad:#ff6b5b;--ok:#3ccf8e}
+:root{--bg:#0d0d0d;--card:#1a1a1a;--card2:#232323;--fg:#f2f2f2;--mut:#8c8c8c;--line:#2c2c2c;--acc:#ffd84a;--bad:#ff6b5b;--ok:#3ccf8e;--cue:#6fb6ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overscroll-behavior:none}
 button,select,input,textarea{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 .hidden{display:none!important}
 
-/* Redagavimas */
-#edit{min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 16px);max-width:720px;margin:0 auto}
-h1{font-size:28px;line-height:1.05;margin:0;font-weight:700}
-h1 small{display:block;font-size:14px;font-weight:400;color:var(--mut);margin-top:6px}
-#script{flex:1;min-height:38vh;width:100%;resize:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:17px;line-height:1.5}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
+/* Bendri langai */
+.view{min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 16px);max-width:720px;margin:0 auto}
+.top{display:flex;align-items:center;gap:8px;min-height:48px}
+.top h1{flex:1;font-size:28px;line-height:1.05;margin:0;font-weight:700}
+.top h2{flex:1;font-size:18px;margin:0;font-weight:600;text-align:center}
+.ico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--fg);flex:none}
+.ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.link{min-height:44px;padding:0 6px;color:var(--acc);font-size:17px;flex:none}
+.link.bad{color:var(--bad)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;flex-wrap:wrap}
 .seg button{min-height:40px;padding:0 14px;border-radius:9px;color:var(--mut);font-size:15px}
 .seg button.on{background:var(--fg);color:var(--bg);font-weight:600}
-.lbl{font-size:14px;color:var(--mut);min-width:64px}
-.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lbl{font-size:14px;color:var(--mut);min-width:76px}
+.hint{font-size:13px;color:var(--mut);margin:0;line-height:1.45}
+.big{min-height:56px;border-radius:16px;background:var(--acc);color:#111;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}
+.big svg{width:20px;height:20px;fill:currentColor}
+input.txt,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:17px}
+
+/* Tekstų sąrašas */
+#list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:14px;padding:6px 6px 6px 14px}
+.item .info{flex:1;min-width:0;padding:8px 0;text-align:left}
+.item b{display:block;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item small{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.item .play{width:52px;height:52px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;flex:none}
+.item .play svg{width:20px;height:20px;fill:var(--acc)}
+.empty{text-align:center;color:var(--mut);padding:40px 10px;font-size:16px}
+#add{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:64px;height:64px;border-radius:50%;background:var(--acc);color:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#add svg{width:30px;height:30px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
+
+/* Redaktorius */
+#edText{flex:1;min-height:40vh;resize:none;line-height:1.5}
+
+/* Nustatymai */
+.card{background:var(--card);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-size:15px;font-weight:600}
+.card input.txt{background:var(--bg)}
+.card a{color:var(--acc)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}
 .chk input{width:22px;height:22px;accent-color:var(--acc)}
-#keyBox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--mut)}
-#keyBox input{width:100%;margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
-#keyBox a{color:var(--acc)}
-#go{min-height:56px;border-radius:16px;background:var(--acc);color:#111;font-size:19px;font-weight:700}
-#go:disabled{opacity:.4}
 #ver{font-size:12px;color:var(--mut);text-align:center}
 
-/* Suflerius */
+/* Paleidimas */
 #prompt{position:fixed;inset:0;background:#000}
 #scroller{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #scroller::-webkit-scrollbar{display:none}
-#text{padding:30vh max(6vw,calc(env(safe-area-inset-left) + 16px)) 75vh;font-weight:600;line-height:1.3;color:#fff;transform-origin:center}
+#text{margin:0 auto;font-weight:600;line-height:1.3;color:#fff}
 #text.mirror{transform:scaleX(-1)}
 #text p{margin:0 0 .7em}
 #text span{transition:color .25s}
 #text span.done{color:#5a5a5a}
 #text span.cur{color:var(--acc)}
-#marker{position:absolute;left:0;right:0;top:30vh;height:0;pointer-events:none}
+#text span.cue{color:var(--cue);font-weight:400;font-style:italic}
+#marker{position:absolute;left:0;right:0;height:0;pointer-events:none}
 #marker:before,#marker:after{content:"";position:absolute;top:-10px;border:10px solid transparent}
 #marker:before{left:0;border-left:14px solid var(--acc)}
 #marker:after{right:0;border-right:14px solid var(--acc)}
-#bar{position:absolute;left:0;right:0;bottom:0;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;background:linear-gradient(transparent,rgba(0,0,0,.92) 35%);transition:opacity .3s}
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40vw;font-weight:700;color:var(--acc);background:rgba(0,0,0,.6);pointer-events:none}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:28px 10px calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;gap:8px;align-items:center;background:linear-gradient(transparent,rgba(0,0,0,.94) 30%);transition:opacity .3s}
 #bar.fade{opacity:0;pointer-events:none}
-#bar button{min-width:52px;min-height:48px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.12);font-size:16px;font-weight:600}
-#bar button.on{background:var(--acc);color:#111}
-#status{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;background:rgba(30,30,30,.85);font-size:14px;max-width:92vw;pointer-events:none}
+#bar .r{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+#bar button.b{min-width:50px;min-height:48px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.13);font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center}
+#bar button.b.on{background:var(--acc);color:#111}
+#bar button.b svg{width:22px;height:22px;fill:currentColor}
+#bar .seg{background:rgba(255,255,255,.08);border-color:transparent}
+#spd{display:flex;align-items:center;gap:10px;font-size:15px}
+#spd input{width:min(46vw,220px);accent-color:var(--acc)}
+#spdVal{min-width:24px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+#status{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;background:rgba(30,30,30,.85);font-size:14px;max-width:92vw;white-space:nowrap;pointer-events:none}
 #dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}
 #dot.live{background:var(--ok);animation:pulse 1.4s infinite}
 #dot.err{background:var(--bad)}
-#heard{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 76px);font-size:13px;color:#777;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#left{color:var(--mut);font-variant-numeric:tabular-nums}
+#heard{font-size:13px;color:#777;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92vw;min-height:16px}
+@media (max-height:500px){
+  #bar{flex-direction:row;flex-wrap:wrap;justify-content:center;padding:18px 8px calc(env(safe-area-inset-bottom) + 6px);gap:6px 12px}
+  #bar button.b{min-height:44px;min-width:44px;padding:0 10px}
+  #heard{flex-basis:100%}
+  #spd input{width:130px}
+  #count{font-size:40vh}
+}
+.keytest{min-height:44px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:10px;font-size:16px;color:var(--fg)}
 @keyframes pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){#dot.live{animation:none}}
 </style>
 </head>
 <body>
 
-<section id="edit">
-  <h1>Suflerius<small>Tekstas slenka pats, kai skaitai. Lietuviškai ir angliškai.</small></h1>
-  <textarea id="script" placeholder="Įklijuok tekstą čia…" spellcheck="false"></textarea>
+<!-- 1. Tekstų sąrašas -->
+<section id="lib" class="view">
+  <div class="top">
+    <h1>Suflerius</h1>
+    <button class="ico" id="toSet" aria-label="Nustatymai"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div id="list"></div>
+  <button id="add" aria-label="Naujas tekstas"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</section>
+
+<!-- 2. Teksto redagavimas -->
+<section id="ed" class="view hidden">
+  <div class="top">
+    <button class="link" id="edBack">‹ Tekstai</button>
+    <h2>Tekstas</h2>
+    <button class="link bad" id="edDel">Ištrinti</button>
+  </div>
+  <input class="txt" id="edTitle" placeholder="Pavadinimas, pvz. „1 pašnekovas“" autocomplete="off">
+  <textarea id="edText" placeholder="Įklijuok tekstą čia…" spellcheck="false"></textarea>
   <div class="row"><span class="lbl">Kalba</span>
-    <div class="seg" id="lang"><button data-v="lt">LT</button><button data-v="en">EN</button><button data-v="lt,en">LT + EN</button></div>
+    <div class="seg" id="edLang"><button data-v="lt">LT</button><button data-v="en">EN</button><button data-v="lt,en">LT + EN</button></div>
   </div>
-  <div class="row"><span class="lbl">Šriftas</span>
-    <div class="seg" id="size"><button data-v="34">S</button><button data-v="44">M</button><button data-v="56">L</button><button data-v="70">XL</button></div>
+  <p class="hint">Tekstas [laužtiniuose skliaustuose] rodomas mėlynai kaip pastaba ir neskaitomas, pvz. [pauzė] ar [žiūrėk į kamerą]. <span id="edMeta"></span></p>
+  <button class="big" id="edPlay"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Paleisti</button>
+</section>
+
+<!-- 3. Nustatymai -->
+<section id="set" class="view hidden">
+  <div class="top">
+    <button class="link" id="setBack">‹ Tekstai</button>
+    <h2>Nustatymai</h2>
+    <span style="width:70px"></span>
   </div>
-  <label class="chk"><input type="checkbox" id="mirror"> Veidrodinis vaizdas (ant teleprompterio stiklo)</label>
-  <div id="keyBox">Soniox API raktas (saugomas tik šiame telefone).
-    <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Įklijuok raktą">
+  <div class="card">
+    <h3>Soniox API raktas</h3>
+    <input class="txt" id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Įklijuok raktą">
+    <p class="hint">Saugomas tik šiame telefone. Reikalingas tik balso režimui. Raktas ir kreditai: <a href="https://console.soniox.com" target="_blank" rel="noopener">console.soniox.com</a></p>
   </div>
-  <button id="go">Pradėti</button>
+  <div class="card">
+    <h3>Vaizdas</h3>
+    <div class="row"><span class="lbl">Šriftas</span><div class="seg" id="sSize"><button data-v="34">S</button><button data-v="44">M</button><button data-v="56">L</button><button data-v="70">XL</button></div></div>
+    <div class="row"><span class="lbl">Plotis</span><div class="seg" id="sWidth"><button data-v="70">Siauras</button><button data-v="85">Vidutinis</button><button data-v="100">Platus</button></div></div>
+    <div class="row"><span class="lbl">Žymeklis</span><div class="seg" id="sMarker"><button data-v="0.2">Aukštai</button><button data-v="0.3">Viršuje</button><button data-v="0.45">Viduryje</button></div></div>
+    <label class="chk"><input type="checkbox" id="sMirror"> Veidrodinis vaizdas (teleprompterio stiklui)</label>
+    <p class="hint">Siauras tekstas ir aukštai esantis žymeklis mažiau išduoda akių judesį kameroje.</p>
+  </div>
+  <div class="card">
+    <h3>Paleidimas</h3>
+    <div class="row"><span class="lbl">Atgalinis skaičiavimas</span><div class="seg" id="sCount"><button data-v="0">Ne</button><button data-v="3">3 s</button><button data-v="5">5 s</button></div></div>
+    <div class="row"><span class="lbl">Režimas</span><div class="seg" id="sMode"><button data-v="voice">Balsas</button><button data-v="auto">Rankinis</button></div></div>
+  </div>
+  <div class="card">
+    <h3>Bluetooth pultelis</h3>
+    <p class="hint">Veikia pulteliai, kurie prie telefono jungiasi kaip klaviatūra. Tarpas, Enter ar Play – pauzė; ↑ ↓, Page Up / Page Down ar ⏮ ⏭ – eilutė atgal ar pirmyn; ← → – lėčiau ar greičiau. Garsumo mygtukų naršyklė negauna.</p>
+    <div class="keytest" id="keyTest">Paspausk pultelio mygtuką – čia parodys, ką jis siunčia</div>
+  </div>
   <div id="ver"></div>
 </section>
 
+<!-- 4. Paleidimas -->
 <section id="prompt" class="hidden">
   <div id="scroller"><div id="text"></div></div>
   <div id="marker"></div>
-  <div id="status"><span id="dot"></span><span id="stxt">Jungiamasi…</span></div>
-  <div id="heard"></div>
+  <div id="count" class="hidden"></div>
+  <div id="status"><span id="dot"></span><span id="stxt"></span><span id="left"></span></div>
   <div id="bar">
-    <button id="bBack" aria-label="Atgal">✕</button>
-    <button id="bMic" class="on">Pauzė</button>
-    <button id="bTop" aria-label="Į pradžią">⤒</button>
-    <button id="bMinus" aria-label="Mažesnis šriftas">A−</button>
-    <button id="bPlus" aria-label="Didesnis šriftas">A+</button>
-    <button id="bMirror">⇋</button>
+    <div id="heard"></div>
+    <div class="r" id="spd"><button class="b" id="bSlow">−</button><input type="range" id="spdRange" min="1" max="20" step="1"><button class="b" id="bFast">+</button><span id="spdVal"></span></div>
+    <div class="r">
+      <button class="b" id="bBack" aria-label="Atgal į sąrašą">✕</button>
+      <div class="seg" id="pMode"><button data-v="voice">Balsas</button><button data-v="auto">Rankinis</button></div>
+      <button class="b on" id="bPlay" aria-label="Pauzė / tęsti"></button>
+      <button class="b" id="bTop" aria-label="Į pradžią">⤒</button>
+    </div>
+    <div class="r">
+      <button class="b" id="bPrev" aria-label="Ankstesnis tekstas">‹</button>
+      <button class="b" id="bMinus" aria-label="Mažesnis šriftas">A−</button>
+      <button class="b" id="bPlus" aria-label="Didesnis šriftas">A+</button>
+      <button class="b" id="bMirror" aria-label="Veidrodis">⇋</button>
+      <button class="b" id="bNext" aria-label="Kitas tekstas">›</button>
+    </div>
   </div>
 </section>
 
 <script>
 {
-const APP_VERSION = 'v0.1';
+const APP_VERSION = 'v0.2';
 const WS_URL = 'wss://stt-rt.soniox.com/transcribe-websocket';
 const MODEL = 'stt-rt-v6';
+const WPM = 130; // vidutinis skaitymo greitis (žodžiai per min.)
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { const v = localStorage.getItem('suflerius.' + k); return v === null ? d : v; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('suflerius.' + k, v); } catch (e) {} }
 };
+const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 
-/* ---------- Nustatymai ---------- */
+/* ---------- Duomenys ---------- */
 const st = {
-  script: store.get('script', ''),
-  lang: store.get('lang', 'lt'),
+  key: store.get('key', ''),
   size: +store.get('size', '44'),
+  width: +store.get('width', '85'),
+  marker: +store.get('marker', '0.3'),
   mirror: store.get('mirror', '0') === '1',
-  key: store.get('key', '')
+  count: +store.get('count', '3'),
+  mode: store.get('mode', 'voice'),
+  speed: +store.get('speed', '5')
 };
-$('script').value = st.script;
-$('key').value = st.key;
-$('mirror').checked = st.mirror;
-$('ver').textContent = 'Suflerius ' + APP_VERSION;
+let scripts = [];
+try { scripts = JSON.parse(store.get('scripts', '[]')) || []; } catch (e) { scripts = []; }
+// v0.1 turėjo vieną tekstą: perkeliam į sąrašą
+const old = store.get('script', '');
+if (!scripts.length && old.trim()) scripts.push({ id: 's' + Date.now(), title: '', text: old, lang: store.get('lang', 'lt'), updated: Date.now() });
+if (old) store.set('script', '');
+const save = () => store.set('scripts', JSON.stringify(scripts));
+save();
 
+const countWords = t => t.replace(/\[[^\]]*\]/g, ' ').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+const mins = n => { const s = Math.round(n / WPM * 60); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; };
+const titleOf = s => s.title.trim() || s.text.trim().split(/\s+/).slice(0, 6).join(' ') || 'Be pavadinimo';
+const langName = l => ({ lt: 'LT', en: 'EN', 'lt,en': 'LT + EN' })[l] || 'LT';
+
+/* ---------- Langai ---------- */
+function show(id) {
+  for (const v of ['lib', 'ed', 'set', 'prompt']) $(v).classList.toggle('hidden', v !== id);
+  window.scrollTo(0, 0);
+}
+
+function renderList() {
+  const box = $('list');
+  box.textContent = '';
+  if (!scripts.length) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = 'Dar nėra tekstų. Spausk + ir įklijuok pirmą.';
+    box.appendChild(e);
+    return;
+  }
+  scripts.forEach((s, i) => {
+    const it = document.createElement('div'); it.className = 'item';
+    const info = document.createElement('button'); info.className = 'info';
+    const b = document.createElement('b'); b.textContent = titleOf(s);
+    const sm = document.createElement('small'); const n = countWords(s.text);
+    sm.textContent = n + ' žodž. · ~' + mins(n) + ' · ' + langName(s.lang);
+    info.append(b, sm);
+    info.addEventListener('click', () => openEditor(i));
+    const pl = document.createElement('button'); pl.className = 'play'; pl.setAttribute('aria-label', 'Paleisti'); pl.innerHTML = ICON_PLAY;
+    pl.addEventListener('click', () => startPrompt(i));
+    it.append(info, pl);
+    box.appendChild(it);
+  });
+}
+
+/* ---------- Redaktorius ---------- */
+let edIdx = -1, delArmed = false;
 function segInit(id, cur, onPick) {
   const el = $(id);
   const paint = v => el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
   paint(cur);
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; paint(b.dataset.v); onPick(b.dataset.v); });
+  return paint;
 }
-segInit('lang', st.lang, v => { st.lang = v; store.set('lang', v); });
-segInit('size', st.size, v => { st.size = +v; store.set('size', v); });
-$('mirror').addEventListener('change', e => { st.mirror = e.target.checked; store.set('mirror', st.mirror ? '1' : '0'); });
-$('script').addEventListener('input', e => { st.script = e.target.value; store.set('script', st.script); });
-$('key').addEventListener('input', e => { st.key = e.target.value.trim(); store.set('key', st.key); });
+const paintEdLang = segInit('edLang', 'lt', v => { if (scripts[edIdx]) { scripts[edIdx].lang = v; touch(); } });
+function openEditor(i) {
+  edIdx = i; delArmed = false; $('edDel').textContent = 'Ištrinti';
+  const s = scripts[i];
+  $('edTitle').value = s.title; $('edText').value = s.text; paintEdLang(s.lang);
+  edMeta(); show('ed');
+}
+function edMeta() { const n = countWords($('edText').value); $('edMeta').textContent = n ? n + ' žodž., ~' + mins(n) + '.' : ''; }
+function touch() { scripts[edIdx].updated = Date.now(); save(); }
+$('edTitle').addEventListener('input', e => { scripts[edIdx].title = e.target.value; touch(); });
+$('edText').addEventListener('input', e => { scripts[edIdx].text = e.target.value; touch(); edMeta(); });
+$('edBack').addEventListener('click', () => {
+  if (scripts[edIdx] && !scripts[edIdx].text.trim() && !scripts[edIdx].title.trim()) { scripts.splice(edIdx, 1); save(); }
+  renderList(); show('lib');
+});
+$('edDel').addEventListener('click', () => {
+  if (!delArmed) { delArmed = true; $('edDel').textContent = 'Tikrai?'; setTimeout(() => { delArmed = false; $('edDel').textContent = 'Ištrinti'; }, 3000); return; }
+  scripts.splice(edIdx, 1); save(); renderList(); show('lib');
+});
+$('edPlay').addEventListener('click', () => { if (!scripts[edIdx].text.trim()) { $('edText').focus(); return; } startPrompt(edIdx); });
+$('add').addEventListener('click', () => {
+  scripts.push({ id: 's' + Date.now(), title: '', text: '', lang: scripts.length ? scripts[scripts.length - 1].lang : 'lt', updated: Date.now() });
+  save(); openEditor(scripts.length - 1); setTimeout(() => $('edTitle').focus(), 50);
+});
 
-/* ---------- Tekstas ir žodžiai ---------- */
+/* ---------- Nustatymai ---------- */
+$('key').value = st.key;
+$('sMirror').checked = st.mirror;
+$('ver').textContent = 'Suflerius ' + APP_VERSION;
+$('key').addEventListener('input', e => { st.key = e.target.value.trim(); store.set('key', st.key); });
+$('sMirror').addEventListener('change', e => { st.mirror = e.target.checked; store.set('mirror', st.mirror ? '1' : '0'); });
+const paintSize = segInit('sSize', st.size, v => { st.size = +v; store.set('size', v); });
+segInit('sWidth', st.width, v => { st.width = +v; store.set('width', v); });
+segInit('sMarker', st.marker, v => { st.marker = +v; store.set('marker', v); });
+segInit('sCount', st.count, v => { st.count = +v; store.set('count', v); });
+const paintSMode = segInit('sMode', st.mode, v => { st.mode = v; store.set('mode', v); });
+$('toSet').addEventListener('click', () => { paintSize(st.size); paintSMode(st.mode); $('sMirror').checked = st.mirror; show('set'); });
+$('setBack').addEventListener('click', () => { renderList(); show('lib'); });
+
+/* ---------- Tekstas paleidimo lange ---------- */
 const LT = { 'ą': 'a', 'č': 'c', 'ę': 'e', 'ė': 'e', 'į': 'i', 'š': 's', 'ų': 'u', 'ū': 'u', 'ž': 'z' };
 const norm = w => w.toLowerCase().replace(/[ąčęėįšųūž]/g, c => LT[c]).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
 
+let cur = -1;     // dabartinio teksto indeksas
 let words = [];   // [{n: normalizuotas, el: span}]
 let pos = -1;     // paskutinis perskaitytas žodis
+let painted = -1;
 
 function buildText() {
-  const box = $('text');
-  box.textContent = '';
-  words = [];
-  const paras = st.script.split(/\n\s*\n|\n/).map(s => s.trim()).filter(Boolean);
-  for (const para of paras) {
+  const s = scripts[cur], box = $('text');
+  box.textContent = ''; words = []; pos = -1; painted = -1;
+  let inCue = false;
+  for (const para of s.text.split(/\n/).map(x => x.trim()).filter(Boolean)) {
     const p = document.createElement('p');
     para.split(/\s+/).forEach((raw, i) => {
       if (i) p.appendChild(document.createTextNode(' '));
-      const s = document.createElement('span');
-      s.textContent = raw;
-      const n = norm(raw);
-      if (n) words.push({ n, el: s });
-      p.appendChild(s);
+      const sp = document.createElement('span');
+      sp.textContent = raw;
+      const cue = inCue || raw.startsWith('[');
+      if (raw.startsWith('[')) inCue = true;
+      if (inCue && raw.includes(']')) inCue = false;
+      if (cue) sp.className = 'cue';
+      else { const n = norm(raw); if (n) words.push({ n, el: sp }); }
+      p.appendChild(sp);
     });
     box.appendChild(p);
   }
   applyLook();
 }
 function applyLook() {
-  $('text').style.fontSize = st.size + 'px';
-  $('text').classList.toggle('mirror', st.mirror);
+  const t = $('text');
+  t.style.fontSize = st.size + 'px';
+  t.style.width = st.width + '%';
+  t.style.padding = (st.marker * 100) + 'vh max(4vw, calc(env(safe-area-inset-left) + 12px)) 75vh';
+  t.classList.toggle('mirror', st.mirror);
+  $('marker').style.top = (st.marker * 100) + 'vh';
   $('bMirror').classList.toggle('on', st.mirror);
 }
-let painted = -1;
 function paint() {
   const a = Math.min(painted, pos), b = Math.max(painted, pos);
   for (let i = Math.max(0, a - 1); i <= Math.min(words.length - 1, b + 1); i++) {
@@ -173,16 +355,18 @@ function paint() {
     words[i].el.classList.toggle('cur', i === pos + 1);
   }
   painted = pos;
+  const left = words.length - pos - 1;
+  $('left').textContent = left > 0 ? '· liko ~' + mins(left) : '· pabaiga';
 }
 
-/* ---------- Atpažinto teksto sulyginimas su scenarijumi ---------- */
+/* ---------- Atpažinto teksto sulyginimas su tekstu ---------- */
 function lev(a, b) {
   if (a === b) return 0;
   const m = a.length, n = b.length; let prev = Array.from({ length: n + 1 }, (_, j) => j);
   for (let i = 1; i <= m; i++) {
-    const cur = [i];
-    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    prev = cur;
+    const c = [i];
+    for (let j = 1; j <= n; j++) c[j] = Math.min(prev[j] + 1, c[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = c;
   }
   return prev[n];
 }
@@ -190,12 +374,10 @@ function sim(a, b) {
   if (a === b) return a.length <= 3 ? 0.6 : 1; // trumpi žodžiai (ir, kad, tai) mažai ką reiškia
   if (a.length < 3 || b.length < 3) return 0;
   let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
-  const mx = Math.max(a.length, b.length);
-  let s = 1 - lev(a, b) / mx;
+  let s = 1 - lev(a, b) / Math.max(a.length, b.length);
   if (p >= 4 || p >= Math.min(a.length, b.length) - 1) s = Math.max(s, 0.8); // lietuviškos galūnės
   return s >= 0.6 ? s : 0;
 }
-// Grąžina geriausią vietą scenarijuje pagal paskutinius ištartus žodžius.
 function locate(spoken) {
   const K = Math.min(6, spoken.length);
   if (!K) return null;
@@ -203,14 +385,12 @@ function locate(spoken) {
   const lo = Math.max(0, pos - 40), hi = Math.min(words.length - 1, pos + 45);
   let best = null;
   for (let j = lo; j <= hi; j++) {
-    // DP: sp[0..K) su words[j-L..j], paskutinis scenarijaus žodis j turi būti sulygintas
     const L = K + 3, start = Math.max(0, j - L + 1), seg = j - start + 1;
-    let dp = Array.from({ length: K + 1 }, () => new Float32Array(seg + 1));
+    const dp = Array.from({ length: K + 1 }, () => new Float32Array(seg + 1));
     for (let a = 1; a <= K; a++) for (let b = 1; b <= seg; b++) {
       const s = sim(sp[a - 1], words[start + b - 1].n);
       dp[a][b] = Math.max(dp[a - 1][b], dp[a][b - 1], s ? dp[a - 1][b - 1] + s : 0);
     }
-    // j turi būti sulygintas su kažkuriuo ištartu žodžiu a; po jo likę ištarti žodžiai baudžiami
     let sc = -1;
     for (let a = 1; a <= K; a++) {
       const s = sim(sp[a - 1], words[j].n);
@@ -226,54 +406,72 @@ function locate(spoken) {
   if (!best) return null;
   const d = best.j - pos;
   if (d === 0) return null;
-  if (d < 0 && best.sc < 2.6) return null;              // grįžti atgal: tik aiškiai pakartojus frazę
+  if (d < 0 && best.sc < 2.6) return null;              // atgal: tik aiškiai pakartojus frazę
   if (best.sc >= 1.5) return best.j;
   if (best.sc >= 0.8 && d >= 1 && d <= 3 && words[best.j].n.length >= 4) return best.j;
   return null;
 }
 
 /* ---------- Slinkimas ---------- */
-let userScroll = false, userTimer = 0, target = 0;
 const scroller = $('scroller');
-const markerY = () => scroller.clientHeight * 0.30;
+let userScroll = false, userTimer = 0, target = 0, running = false, lastT = 0, autoPos = 0;
+const markerY = () => scroller.clientHeight * st.marker;
+const lineH = () => st.size * 1.3;
+const pxPerSec = () => st.speed * st.size * 0.135; // 5 ≈ 130 žodž./min. vidutiniu šriftu
+
 function setTargetFromPos() {
   const w = words[Math.min(words.length - 1, pos + 1)];
   if (!w) return;
   target = Math.max(0, w.el.offsetTop - markerY() + 4);
 }
-function frame() {
-  if (!$('prompt').classList.contains('hidden')) {
-    if (!userScroll) {
+function posFromScroll() {
+  const y = scroller.scrollTop + markerY();
+  let k = 0;
+  for (let i = 0; i < words.length; i++) { if (words[i].el.offsetTop <= y) k = i; else break; }
+  return k - 1;
+}
+function frame(t) {
+  if ($('prompt').classList.contains('hidden')) { running = false; return; }
+  const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
+  if (!userScroll) {
+    if (st.mode === 'auto') {
+      if (playing && !counting) {
+        autoPos += pxPerSec() * dt;
+        scroller.scrollTop = autoPos;
+        const k = posFromScroll(); if (k !== pos) { pos = k; paint(); }
+      }
+    } else {
       const d = target - scroller.scrollTop;
       if (Math.abs(d) > 0.5) scroller.scrollTop += d * 0.12;
     }
-    requestAnimationFrame(frame);
   }
+  requestAnimationFrame(frame);
 }
+function loop() { if (!running) { running = true; lastT = 0; requestAnimationFrame(frame); } }
 function moveTo(j) {
   pos = Math.max(-1, Math.min(words.length - 1, j));
   paint(); setTargetFromPos();
+  if (st.mode === 'auto') { autoPos = target; scroller.scrollTop = target; }
 }
-// Ranka paslinkus: nauja vieta pagal žymeklį
+function nudge(lines) { // ↑ ↓ ir ranka
+  if (st.mode === 'auto') { autoPos = Math.max(0, autoPos + lines * lineH()); scroller.scrollTop = autoPos; pos = posFromScroll(); paint(); }
+  else { scroller.scrollTop += lines * lineH(); afterUser(); }
+}
+function afterUser() {
+  pos = posFromScroll(); paint(); setTargetFromPos();
+  autoPos = scroller.scrollTop; finalText = '';
+}
 function userScrolled() {
   userScroll = true; clearTimeout(userTimer);
-  userTimer = setTimeout(() => {
-    userScroll = false;
-    const y = scroller.scrollTop + markerY();
-    let k = 0;
-    for (let i = 0; i < words.length; i++) { if (words[i].el.offsetTop <= y) k = i; else break; }
-    pos = k - 1; paint(); setTargetFromPos();
-    finalText = ''; // ankstesni žodžiai nebetraukia atgal
-  }, 900);
+  userTimer = setTimeout(() => { userScroll = false; afterUser(); }, 700);
 }
 ['touchstart', 'touchmove', 'wheel'].forEach(t => scroller.addEventListener(t, userScrolled, { passive: true }));
 
 /* ---------- Mikrofonas -> Soniox ---------- */
 let ws = null, ctx = null, stream = null, node = null, srcNode = null, listening = false, wanted = false, kaTimer = 0;
-let finalText = '', pcmBuf = [], pcmLen = 0;
+let finalText = '', pcmBuf = [], pcmLen = 0, rest = new Float32Array(0);
 
 function status(txt, kind) { $('stxt').textContent = txt; $('dot').className = kind || ''; }
-
 const WORKLET = `class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('pcm-tap',P);`;
 
 async function startAudio() {
@@ -282,8 +480,10 @@ async function startAudio() {
   stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   srcNode = ctx.createMediaStreamSource(stream);
   try {
-    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-    await ctx.audioWorklet.addModule(url);
+    if (!startAudio.worklet) {
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+      await ctx.audioWorklet.addModule(url); startAudio.worklet = true;
+    }
     node = new AudioWorkletNode(ctx, 'pcm-tap');
     node.port.onmessage = e => onPcm(e.data);
   } catch (e) {
@@ -298,15 +498,12 @@ function stopAudio() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = node = srcNode = null;
 }
-let rest = new Float32Array(0);
 function onPcm(f32) {
   if (!listening || !ws || ws.readyState !== 1) return;
-  // Sumažinam dažnį iki 16 kHz (vidurkis) ir verčiam į Int16
-  const ratio = ctx.sampleRate / 16000;
+  const ratio = ctx.sampleRate / 16000; // -> 16 kHz Int16
   const buf = new Float32Array(rest.length + f32.length);
   buf.set(rest); buf.set(f32, rest.length);
-  const n = Math.floor(buf.length / ratio);
-  const out = new Int16Array(n);
+  const n = Math.floor(buf.length / ratio), out = new Int16Array(n);
   for (let o = 0; o < n; o++) {
     const a = Math.floor(o * ratio), b = Math.max(a + 1, Math.floor((o + 1) * ratio));
     let s = 0; for (let k = a; k < b; k++) s += buf[k];
@@ -320,7 +517,6 @@ function onPcm(f32) {
     ws.send(all.buffer); pcmBuf = []; pcmLen = 0;
   }
 }
-
 function openWs() {
   return new Promise((resolve, reject) => {
     status('Jungiamasi…');
@@ -329,29 +525,29 @@ function openWs() {
     let opened = false;
     sock.onopen = () => {
       opened = true;
-      const langs = st.lang.split(',');
-      const cfg = {
+      const langs = (scripts[cur].lang || 'lt').split(',');
+      sock.send(JSON.stringify({
         model: MODEL, audio_format: 'pcm_s16le', sample_rate: 16000, num_channels: 1,
         language_hints: langs, language_hints_strict: langs.length === 1,
-        context: { text: st.script.slice(0, 8000) }
-      };
-      sock.send(JSON.stringify(cfg));
+        context: { text: scripts[cur].text.replace(/\[[^\]]*\]/g, ' ').slice(0, 8000) }
+      }));
       resolve(sock);
     };
-    sock.onmessage = e => onResult(e.data);
+    sock.onmessage = e => { if (ws === sock) onResult(e.data); };
     sock.onerror = () => { if (!opened) reject(new Error('Nepavyko prisijungti prie Soniox')); };
     sock.onclose = () => {
-      if (ws === sock) ws = null;
-      if (wanted && listening) { status('Ryšys nutrūko, jungiamasi iš naujo…', 'err'); setTimeout(() => { if (wanted) resume(); }, 1200); listening = false; }
+      if (ws !== sock) return;
+      ws = null;
+      if (wanted && listening) { listening = false; status('Ryšys nutrūko, jungiamasi iš naujo…', 'err'); setTimeout(() => { if (wanted && st.mode === 'voice') resume(); }, 1200); }
     };
   });
 }
 function onResult(data) {
   let m; try { m = JSON.parse(data); } catch (e) { return; }
   if (m.error_code || m.error_message) {
-    const bad = /auth|key|unauthor/i.test((m.error_type || '') + ' ' + (m.error_message || ''));
-    status(bad ? 'Neteisingas Soniox API raktas' : 'Klaida: ' + (m.error_message || m.error_type), 'err');
-    wanted = false; listening = false; $('bMic').classList.remove('on'); $('bMic').textContent = 'Klausyti';
+    const txt = (m.error_type || '') + ' ' + (m.error_message || '');
+    status(/auth|key|unauthor/i.test(txt) ? 'Neteisingas Soniox API raktas' : /balance|credit|payment|quota/i.test(txt) ? 'Soniox sąskaitoje baigėsi kreditai' : 'Klaida: ' + (m.error_message || m.error_type), 'err');
+    wanted = false; listening = false; setPlayBtn(false);
     return;
   }
   if (!m.tokens) return;
@@ -366,38 +562,88 @@ function onResult(data) {
 function feed(text) {
   const heard = text.trim();
   $('heard').textContent = heard.slice(-80);
-  const spoken = heard.split(/\s+/).map(norm).filter(Boolean);
-  const j = locate(spoken);
+  if (counting || st.mode !== 'voice') return;
+  const j = locate(heard.split(/\s+/).map(norm).filter(Boolean));
   if (j !== null) moveTo(j);
 }
-
 async function resume() {
-  if (!st.key) { status('Įvesk Soniox API raktą', 'err'); $('bMic').classList.remove('on'); $('bMic').textContent = 'Klausyti'; return; }
+  if (!st.key) { status('Įvesk Soniox raktą nustatymuose', 'err'); setPlayBtn(false); return; }
   wanted = true;
   try {
     if (!stream) await startAudio(); else await ctx.resume();
     if (!ws) ws = await openWs();
     listening = true; finalText = '';
-    status('Klausosi', 'live');
-    $('bMic').classList.add('on'); $('bMic').textContent = 'Pauzė';
+    status(counting ? 'Pasiruošk' : 'Klausosi', 'live'); setPlayBtn(true);
     clearInterval(kaTimer);
     kaTimer = setInterval(() => { if (ws && ws.readyState === 1 && !listening) ws.send(JSON.stringify({ type: 'keepalive' })); }, 10000);
   } catch (e) {
     wanted = false; listening = false;
-    const msg = e && e.name === 'NotAllowedError' ? 'Leisk naudoti mikrofoną (Settings → Safari → Microphone)' : (e.message || 'Nepavyko įjungti mikrofono');
-    status(msg, 'err');
-    $('bMic').classList.remove('on'); $('bMic').textContent = 'Klausyti';
+    status(e && e.name === 'NotAllowedError' ? 'Leisk naudoti mikrofoną (Settings → Safari → Microphone)' : (e.message || 'Nepavyko įjungti mikrofono'), 'err');
+    setPlayBtn(false);
   }
 }
-function pause() {
-  listening = false; wanted = false;
-  status('Pauzė');
-  $('bMic').classList.remove('on'); $('bMic').textContent = 'Klausyti';
+function pauseVoice() { listening = false; wanted = false; status('Pauzė'); setPlayBtn(false); }
+function closeWs() {
+  clearInterval(kaTimer);
+  if (ws) { const s = ws; ws = null; try { s.send(''); } catch (e) {} setTimeout(() => { try { s.close(); } catch (e) {} }, 1500); }
 }
-function stopAll() {
-  pause(); clearInterval(kaTimer);
-  if (ws) { try { ws.send(''); } catch (e) {} const s = ws; ws = null; setTimeout(() => { try { s.close(); } catch (e) {} }, 1500); }
-  stopAudio();
+function stopAll() { pauseVoice(); playing = false; closeWs(); stopAudio(); }
+
+/* ---------- Paleidimas, pauzė, režimai ---------- */
+let playing = false, counting = false, countTimer = 0;
+function setPlayBtn(on) { $('bPlay').innerHTML = on ? ICON_PAUSE : ICON_PLAY; $('bPlay').classList.toggle('on', on); }
+const paintPMode = segInit('pMode', st.mode, v => setMode(v));
+
+function applyMode() {
+  paintPMode(st.mode);
+  $('spd').classList.toggle('hidden', st.mode !== 'auto');
+  $('heard').classList.toggle('hidden', st.mode !== 'voice');
+  $('spdRange').value = st.speed; $('spdVal').textContent = st.speed;
+}
+function setMode(v) {
+  if (v === st.mode) return;
+  st.mode = v; store.set('mode', v); applyMode();
+  if (v === 'auto') { pauseVoice(); afterUser(); playing = false; status('Rankinis · pauzė'); setPlayBtn(false); }
+  else { playing = false; setTargetFromPos(); resume(); }
+}
+function play() {
+  if (st.mode === 'voice') resume();
+  else { playing = true; autoPos = scroller.scrollTop; status('Rankinis', 'live'); setPlayBtn(true); }
+}
+function pause() {
+  if (st.mode === 'voice') pauseVoice();
+  else { playing = false; status('Rankinis · pauzė'); setPlayBtn(false); }
+}
+function toggle() { const on = st.mode === 'voice' ? listening || wanted : playing; on ? pause() : play(); showBar(); }
+function countdown(done) {
+  clearInterval(countTimer);
+  if (!st.count) { counting = false; done(); return; }
+  counting = true; let n = st.count;
+  $('count').textContent = n; $('count').classList.remove('hidden');
+  countTimer = setInterval(() => {
+    n--;
+    if (n > 0) { $('count').textContent = n; return; }
+    clearInterval(countTimer); $('count').classList.add('hidden'); counting = false; done();
+  }, 1000);
+}
+function startPrompt(i) {
+  cur = i;
+  show('prompt'); buildText(); applyMode();
+  $('bPrev').classList.toggle('hidden', scripts.length < 2); $('bNext').classList.toggle('hidden', scripts.length < 2);
+  scroller.scrollTop = 0; target = 0; autoPos = 0; paint();
+  wake(true); showBar(); loop();
+  playing = false; setPlayBtn(false);
+  if (st.mode === 'voice') resume(); // mikrofonas jungiamas iškart (paspaudimas = leidimas), sekti pradeda po skaičiavimo
+  else status('Rankinis');
+  countdown(() => {
+    if (st.mode === 'voice') { if (listening) status('Klausosi', 'live'); finalText = ''; }
+    else play();
+  });
+}
+function switchScript(step) {
+  const n = scripts.length; if (n < 2) return;
+  closeWs(); listening = false;
+  startPrompt((cur + step + n) % n);
 }
 
 /* ---------- Ekrano neužgesinimas ---------- */
@@ -406,37 +652,58 @@ async function wake(on) { try { if (on && 'wakeLock' in navigator) wl = await na
 
 /* ---------- Valdikliai ---------- */
 let barTimer = 0;
-function showBar() { $('bar').classList.remove('fade'); clearTimeout(barTimer); barTimer = setTimeout(() => { if (listening) $('bar').classList.add('fade'); }, 3500); }
+function showBar() {
+  $('bar').classList.remove('fade'); clearTimeout(barTimer);
+  barTimer = setTimeout(() => { if (listening || playing) $('bar').classList.add('fade'); }, 3500);
+}
 $('prompt').addEventListener('click', e => { if (!e.target.closest('#bar')) showBar(); });
 $('bar').addEventListener('click', showBar);
+$('bar').addEventListener('input', showBar);
 
-$('go').addEventListener('click', () => {
-  if (!st.script.trim()) { $('script').focus(); return; }
-  buildText(); pos = -1; painted = -1; paint();
-  $('edit').classList.add('hidden'); $('prompt').classList.remove('hidden');
-  scroller.scrollTop = 0; target = 0; requestAnimationFrame(frame);
-  wake(true); showBar();
-  resume(); // paspaudimas = leidimas mikrofonui ir garsui
-});
-$('bBack').addEventListener('click', () => { stopAll(); wake(false); $('prompt').classList.add('hidden'); $('edit').classList.remove('hidden'); });
-$('bMic').addEventListener('click', () => { if (listening) pause(); else resume(); });
+$('bBack').addEventListener('click', () => { clearInterval(countTimer); counting = false; $('count').classList.add('hidden'); stopAll(); wake(false); renderList(); show('lib'); });
+$('bPlay').addEventListener('click', toggle);
 $('bTop').addEventListener('click', () => { finalText = ''; moveTo(-1); });
-$('bMinus').addEventListener('click', () => { st.size = Math.max(24, st.size - 6); store.set('size', st.size); applyLook(); setTargetFromPos(); });
-$('bPlus').addEventListener('click', () => { st.size = Math.min(110, st.size + 6); store.set('size', st.size); applyLook(); setTargetFromPos(); });
-$('bMirror').addEventListener('click', () => { st.mirror = !st.mirror; store.set('mirror', st.mirror ? '1' : '0'); $('mirror').checked = st.mirror; applyLook(); });
-window.addEventListener('resize', setTargetFromPos);
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !$('prompt').classList.contains('hidden')) {
-    wake(true);
-    if (wanted && !listening) resume();
-  } else if (document.visibilityState === 'hidden' && listening) {
-    listening = false; // iPhone užrakinus mikrofonas sustoja; grįžus tęsiam
-    stopAudio();
+$('bPrev').addEventListener('click', () => switchScript(-1));
+$('bNext').addEventListener('click', () => switchScript(1));
+function setSpeed(v) { st.speed = Math.max(1, Math.min(20, v)); store.set('speed', st.speed); $('spdRange').value = st.speed; $('spdVal').textContent = st.speed; showBar(); }
+$('spdRange').addEventListener('input', e => setSpeed(+e.target.value));
+$('bSlow').addEventListener('click', () => setSpeed(st.speed - 1));
+$('bFast').addEventListener('click', () => setSpeed(st.speed + 1));
+function resize(d) { const k = pos; st.size = Math.max(24, Math.min(110, st.size + d)); store.set('size', st.size); applyLook(); pos = k; setTargetFromPos(); if (st.mode === 'auto') { autoPos = target; scroller.scrollTop = target; } }
+$('bMinus').addEventListener('click', () => resize(-6));
+$('bPlus').addEventListener('click', () => resize(6));
+$('bMirror').addEventListener('click', () => { st.mirror = !st.mirror; store.set('mirror', st.mirror ? '1' : '0'); applyLook(); });
+window.addEventListener('resize', () => { if (cur >= 0) setTargetFromPos(); });
+
+// Bluetooth pultelis / klaviatūra
+const KEY_NAMES = { ' ': 'Tarpas → pauzė', Enter: 'Enter → pauzė', MediaPlayPause: 'Play → pauzė', PageDown: 'Page Down → pirmyn', PageUp: 'Page Up → atgal', ArrowDown: '↓ → pirmyn', ArrowUp: '↑ → atgal', MediaTrackNext: '⏭ → pirmyn', MediaTrackPrevious: '⏮ → atgal', ArrowRight: '→ → greičiau', ArrowLeft: '← → lėčiau' };
+document.addEventListener('keydown', e => {
+  if (!$('set').classList.contains('hidden') && document.activeElement !== $('key')) {
+    $('keyTest').textContent = KEY_NAMES[e.key] || (e.key + ' (nenaudojamas)');
+    e.preventDefault(); return;
   }
+  if ($('prompt').classList.contains('hidden')) return;
+  const k = e.key;
+  if (k === ' ' || k === 'Enter' || k === 'MediaPlayPause') toggle();
+  else if (k === 'ArrowDown' || k === 'PageDown' || k === 'MediaTrackNext') nudge(1);
+  else if (k === 'ArrowUp' || k === 'PageUp' || k === 'MediaTrackPrevious') nudge(-1);
+  else if (k === 'ArrowRight') setSpeed(st.speed + 1);
+  else if (k === 'ArrowLeft') setSpeed(st.speed - 1);
+  else if (k === 'Escape') $('bBack').click();
+  else return;
+  e.preventDefault();
 });
 
-// Testams naršyklėje be mikrofono: __suflerius.feed("ištartas tekstas")
-window.__suflerius = { feed, get pos() { return pos; } };
+document.addEventListener('visibilitychange', () => {
+  if ($('prompt').classList.contains('hidden')) return;
+  if (document.visibilityState === 'visible') { wake(true); if (wanted && !listening && st.mode === 'voice') resume(); }
+  else if (listening) { listening = false; stopAudio(); } // iPhone užrakinus mikrofonas sustoja; grįžus tęsiam
+});
+
+// Testams naršyklėje be mikrofono
+window.__suflerius = { feed, get pos() { return pos; }, get scripts() { return scripts; } };
+
+renderList();
 
 /* ---------- Offline (PWA) ---------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
