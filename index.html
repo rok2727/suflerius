@@ -76,6 +76,9 @@ input.txt,textarea{width:100%;background:var(--card);border:1px solid var(--line
 #marker:before,#marker:after{content:"";position:absolute;top:-10px;border:10px solid transparent}
 #marker:before{left:0;border-left:14px solid var(--acc)}
 #marker:after{right:0;border-right:14px solid var(--acc)}
+#marker.edit{border-top:2px dashed var(--acc)}
+#markPad{position:absolute;inset:0;touch-action:none;cursor:ns-resize}
+#markHint{position:absolute;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:12px;background:rgba(30,30,30,.92);color:var(--acc);font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none}
 #count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40vw;font-weight:700;color:var(--acc);background:rgba(0,0,0,.6);pointer-events:none}
 #bar{position:absolute;left:0;right:0;bottom:0;padding:28px 10px calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;gap:8px;align-items:center;background:linear-gradient(transparent,rgba(0,0,0,.94) 30%);transition:opacity .3s}
 #bar.fade{opacity:0;pointer-events:none}
@@ -151,7 +154,7 @@ input.txt,textarea{width:100%;background:var(--card);border:1px solid var(--line
     <div class="row"><span class="lbl">Plotis</span><div class="seg" id="sWidth"><button data-v="70">Siauras</button><button data-v="85">Vidutinis</button><button data-v="100">Platus</button></div></div>
     <div class="row"><span class="lbl">Žymeklis</span><div class="seg" id="sMarker"><button data-v="0.2">Aukštai</button><button data-v="0.3">Viršuje</button><button data-v="0.45">Viduryje</button></div></div>
     <label class="chk"><input type="checkbox" id="sMirror"> Veidrodinis vaizdas (teleprompterio stiklui)</label>
-    <p class="hint">Siauras tekstas ir aukštai esantis žymeklis mažiau išduoda akių judesį kameroje.</p>
+    <p class="hint">Siauras tekstas ir aukštai esantis žymeklis mažiau išduoda akių judesį kameroje. Tikslią žymeklio vietą (pagal objektyvo centrą) gali nustatyti paleidimo lange mygtuku ⇕.</p>
   </div>
   <div class="card">
     <h3>Paleidimas</h3>
@@ -170,6 +173,7 @@ input.txt,textarea{width:100%;background:var(--card);border:1px solid var(--line
 <section id="prompt" class="hidden">
   <div id="scroller"><div id="text"></div></div>
   <div id="marker"></div>
+  <div id="markPad" class="hidden"><div id="markHint">Tempk žymeklį aukštyn ar žemyn · ⇕ – baigti</div></div>
   <div id="count" class="hidden"></div>
   <div id="status"><span id="dot"></span><span id="stxt"></span><span id="left"></span></div>
   <div id="bar">
@@ -186,6 +190,7 @@ input.txt,textarea{width:100%;background:var(--card);border:1px solid var(--line
       <button class="b" id="bMinus" aria-label="Mažesnis šriftas">A−</button>
       <button class="b" id="bPlus" aria-label="Didesnis šriftas">A+</button>
       <button class="b" id="bMirror" aria-label="Veidrodis">⇋</button>
+      <button class="b" id="bMark" aria-label="Žymeklio vieta">⇕</button>
       <button class="b" id="bNext" aria-label="Kitas tekstas">›</button>
     </div>
   </div>
@@ -193,7 +198,7 @@ input.txt,textarea{width:100%;background:var(--card);border:1px solid var(--line
 
 <script>
 {
-const APP_VERSION = 'v0.2';
+const APP_VERSION = 'v0.3';
 const WS_URL = 'wss://stt-rt.soniox.com/transcribe-websocket';
 const MODEL = 'stt-rt-v6';
 const WPM = 130; // vidutinis skaitymo greitis (žodžiai per min.)
@@ -303,10 +308,10 @@ $('key').addEventListener('input', e => { st.key = e.target.value.trim(); store.
 $('sMirror').addEventListener('change', e => { st.mirror = e.target.checked; store.set('mirror', st.mirror ? '1' : '0'); });
 const paintSize = segInit('sSize', st.size, v => { st.size = +v; store.set('size', v); });
 segInit('sWidth', st.width, v => { st.width = +v; store.set('width', v); });
-segInit('sMarker', st.marker, v => { st.marker = +v; store.set('marker', v); });
+const paintMarker = segInit('sMarker', st.marker, v => { st.marker = +v; store.set('marker', v); });
 segInit('sCount', st.count, v => { st.count = +v; store.set('count', v); });
 const paintSMode = segInit('sMode', st.mode, v => { st.mode = v; store.set('mode', v); });
-$('toSet').addEventListener('click', () => { paintSize(st.size); paintSMode(st.mode); $('sMirror').checked = st.mirror; show('set'); });
+$('toSet').addEventListener('click', () => { paintSize(st.size); paintMarker(st.marker); paintSMode(st.mode); $('sMirror').checked = st.mirror; show('set'); });
 $('setBack').addEventListener('click', () => { renderList(); show('lib'); });
 
 /* ---------- Tekstas paleidimo lange ---------- */
@@ -343,9 +348,10 @@ function applyLook() {
   const t = $('text');
   t.style.fontSize = st.size + 'px';
   t.style.width = st.width + '%';
-  t.style.padding = (st.marker * 100) + 'vh max(4vw, calc(env(safe-area-inset-left) + 12px)) 75vh';
+  const my = markerY();
+  t.style.padding = my + 'px max(4vw, calc(env(safe-area-inset-left) + 12px)) 75vh';
   t.classList.toggle('mirror', st.mirror);
-  $('marker').style.top = (st.marker * 100) + 'vh';
+  $('marker').style.top = my + 'px';
   $('bMirror').classList.toggle('on', st.mirror);
 }
 function paint() {
@@ -416,13 +422,15 @@ function locate(spoken) {
 const scroller = $('scroller');
 let userScroll = false, userTimer = 0, target = 0, running = false, lastT = 0, autoPos = 0;
 const markerY = () => scroller.clientHeight * st.marker;
+let expected = 0; // kur slinkimą nustatė pati programėlė
+function setScroll(y) { scroller.scrollTop = y; expected = scroller.scrollTop; }
 const lineH = () => st.size * 1.3;
 const pxPerSec = () => st.speed * st.size * 0.135; // 5 ≈ 130 žodž./min. vidutiniu šriftu
 
 function setTargetFromPos() {
   const w = words[Math.min(words.length - 1, pos + 1)];
   if (!w) return;
-  target = Math.max(0, w.el.offsetTop - markerY() + 4);
+  target = Math.max(0, w.el.offsetTop - markerY() + lineH() / 2); // eilutės vidurys ties žymekliu
 }
 function posFromScroll() {
   const y = scroller.scrollTop + markerY();
@@ -437,12 +445,12 @@ function frame(t) {
     if (st.mode === 'auto') {
       if (playing && !counting) {
         autoPos += pxPerSec() * dt;
-        scroller.scrollTop = autoPos;
+        setScroll(autoPos);
         const k = posFromScroll(); if (k !== pos) { pos = k; paint(); }
       }
     } else {
       const d = target - scroller.scrollTop;
-      if (Math.abs(d) > 0.5) scroller.scrollTop += d * 0.12;
+      if (Math.abs(d) > 0.5) setScroll(scroller.scrollTop + d * 0.12);
     }
   }
   requestAnimationFrame(frame);
@@ -451,21 +459,23 @@ function loop() { if (!running) { running = true; lastT = 0; requestAnimationFra
 function moveTo(j) {
   pos = Math.max(-1, Math.min(words.length - 1, j));
   paint(); setTargetFromPos();
-  if (st.mode === 'auto') { autoPos = target; scroller.scrollTop = target; }
+  if (st.mode === 'auto') { autoPos = target; setScroll(target); }
 }
 function nudge(lines) { // ↑ ↓ ir ranka
-  if (st.mode === 'auto') { autoPos = Math.max(0, autoPos + lines * lineH()); scroller.scrollTop = autoPos; pos = posFromScroll(); paint(); }
-  else { scroller.scrollTop += lines * lineH(); afterUser(); }
+  if (st.mode === 'auto') { autoPos = Math.max(0, autoPos + lines * lineH()); setScroll(autoPos); pos = posFromScroll(); paint(); }
+  else { setScroll(scroller.scrollTop + lines * lineH()); afterUser(); }
 }
 function afterUser() {
   pos = posFromScroll(); paint(); setTargetFromPos();
-  autoPos = scroller.scrollTop; finalText = '';
+  autoPos = scroller.scrollTop; expected = autoPos; finalText = '';
 }
 function userScrolled() {
   userScroll = true; clearTimeout(userTimer);
   userTimer = setTimeout(() => { userScroll = false; afterUser(); }, 700);
 }
-['touchstart', 'touchmove', 'wheel'].forEach(t => scroller.addEventListener(t, userScrolled, { passive: true }));
+// Tempimas ar inercija: slinkimas, kurio nenustatė programėlė. Bakstelėjimas slinkimo nekeičia.
+['touchmove', 'wheel'].forEach(t => scroller.addEventListener(t, userScrolled, { passive: true }));
+scroller.addEventListener('scroll', () => { if (Math.abs(scroller.scrollTop - expected) > 3) userScrolled(); }, { passive: true });
 
 /* ---------- Mikrofonas -> Soniox ---------- */
 let ws = null, ctx = null, stream = null, node = null, srcNode = null, listening = false, wanted = false, kaTimer = 0;
@@ -630,7 +640,7 @@ function startPrompt(i) {
   cur = i;
   show('prompt'); buildText(); applyMode();
   $('bPrev').classList.toggle('hidden', scripts.length < 2); $('bNext').classList.toggle('hidden', scripts.length < 2);
-  scroller.scrollTop = 0; target = 0; autoPos = 0; paint();
+  setScroll(0); target = 0; autoPos = 0; paint();
   wake(true); showBar(); loop();
   playing = false; setPlayBtn(false);
   if (st.mode === 'voice') resume(); // mikrofonas jungiamas iškart (paspaudimas = leidimas), sekti pradeda po skaičiavimo
@@ -654,13 +664,32 @@ async function wake(on) { try { if (on && 'wakeLock' in navigator) wl = await na
 let barTimer = 0;
 function showBar() {
   $('bar').classList.remove('fade'); clearTimeout(barTimer);
-  barTimer = setTimeout(() => { if (listening || playing) $('bar').classList.add('fade'); }, 3500);
+  barTimer = setTimeout(() => { if ((listening || playing) && !markEdit) $('bar').classList.add('fade'); }, 3500);
 }
-$('prompt').addEventListener('click', e => { if (!e.target.closest('#bar')) showBar(); });
+$('prompt').addEventListener('click', e => { if (markEdit || e.target.closest('#bar')) return; toggle(); });
+
+/* Žymeklio vietos keitimas: ⇕, tada tempti bet kur ekrane */
+let markEdit = false;
+function setMarkEdit(on) {
+  markEdit = on;
+  $('markPad').classList.toggle('hidden', !on);
+  $('marker').classList.toggle('edit', on);
+  $('bMark').classList.toggle('on', on);
+  placeHint(); showBar();
+}
+function placeHint() { const y = markerY(); $('markHint').style.top = (y > 90 ? y - 60 : y + st.size * 1.4) + 'px'; } // virš žymeklio, kad neuždengtų skaitomos eilutės
+function setMarker(y) {
+  st.marker = Math.round(Math.max(0.1, Math.min(0.8, y / scroller.clientHeight)) * 100) / 100;
+  store.set('marker', st.marker);
+  applyLook(); realign(); placeHint();
+}
+$('bMark').addEventListener('click', () => setMarkEdit(!markEdit));
+$('markPad').addEventListener('pointerdown', e => { $('markPad').setPointerCapture(e.pointerId); setMarker(e.clientY); });
+$('markPad').addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') setMarker(e.clientY); });
 $('bar').addEventListener('click', showBar);
 $('bar').addEventListener('input', showBar);
 
-$('bBack').addEventListener('click', () => { clearInterval(countTimer); counting = false; $('count').classList.add('hidden'); stopAll(); wake(false); renderList(); show('lib'); });
+$('bBack').addEventListener('click', () => { if (markEdit) setMarkEdit(false); clearInterval(countTimer); counting = false; $('count').classList.add('hidden'); stopAll(); wake(false); renderList(); show('lib'); });
 $('bPlay').addEventListener('click', toggle);
 $('bTop').addEventListener('click', () => { finalText = ''; moveTo(-1); });
 $('bPrev').addEventListener('click', () => switchScript(-1));
@@ -669,11 +698,12 @@ function setSpeed(v) { st.speed = Math.max(1, Math.min(20, v)); store.set('speed
 $('spdRange').addEventListener('input', e => setSpeed(+e.target.value));
 $('bSlow').addEventListener('click', () => setSpeed(st.speed - 1));
 $('bFast').addEventListener('click', () => setSpeed(st.speed + 1));
-function resize(d) { const k = pos; st.size = Math.max(24, Math.min(110, st.size + d)); store.set('size', st.size); applyLook(); pos = k; setTargetFromPos(); if (st.mode === 'auto') { autoPos = target; scroller.scrollTop = target; } }
+function realign() { setTargetFromPos(); if (st.mode === 'auto' || markEdit) { autoPos = target; setScroll(target); } }
+function resize(d) { st.size = Math.max(24, Math.min(110, st.size + d)); store.set('size', st.size); applyLook(); realign(); }
 $('bMinus').addEventListener('click', () => resize(-6));
 $('bPlus').addEventListener('click', () => resize(6));
 $('bMirror').addEventListener('click', () => { st.mirror = !st.mirror; store.set('mirror', st.mirror ? '1' : '0'); applyLook(); });
-window.addEventListener('resize', () => { if (cur >= 0) setTargetFromPos(); });
+window.addEventListener('resize', () => { if (cur >= 0 && !$('prompt').classList.contains('hidden')) { applyLook(); realign(); } });
 
 // Bluetooth pultelis / klaviatūra
 const KEY_NAMES = { ' ': 'Tarpas → pauzė', Enter: 'Enter → pauzė', MediaPlayPause: 'Play → pauzė', PageDown: 'Page Down → pirmyn', PageUp: 'Page Up → atgal', ArrowDown: '↓ → pirmyn', ArrowUp: '↑ → atgal', MediaTrackNext: '⏭ → pirmyn', MediaTrackPrevious: '⏮ → atgal', ArrowRight: '→ → greičiau', ArrowLeft: '← → lėčiau' };
