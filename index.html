@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Suflerius</title>
+<meta name="theme-color" content="#0d0d0d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Suflerius">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#0d0d0d;--card:#1a1a1a;--fg:#f2f2f2;--mut:#8c8c8c;--line:#2c2c2c;--acc:#ffd84a;--bad:#ff6b5b;--ok:#3ccf8e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overscroll-behavior:none}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+.hidden{display:none!important}
+
+/* Redagavimas */
+#edit{min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 16px);max-width:720px;margin:0 auto}
+h1{font-size:28px;line-height:1.05;margin:0;font-weight:700}
+h1 small{display:block;font-size:14px;font-weight:400;color:var(--mut);margin-top:6px}
+#script{flex:1;min-height:38vh;width:100%;resize:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:17px;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{min-height:40px;padding:0 14px;border-radius:9px;color:var(--mut);font-size:15px}
+.seg button.on{background:var(--fg);color:var(--bg);font-weight:600}
+.lbl{font-size:14px;color:var(--mut);min-width:64px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+#keyBox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--mut)}
+#keyBox input{width:100%;margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+#keyBox a{color:var(--acc)}
+#go{min-height:56px;border-radius:16px;background:var(--acc);color:#111;font-size:19px;font-weight:700}
+#go:disabled{opacity:.4}
+#ver{font-size:12px;color:var(--mut);text-align:center}
+
+/* Suflerius */
+#prompt{position:fixed;inset:0;background:#000}
+#scroller{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#scroller::-webkit-scrollbar{display:none}
+#text{padding:30vh max(6vw,calc(env(safe-area-inset-left) + 16px)) 75vh;font-weight:600;line-height:1.3;color:#fff;transform-origin:center}
+#text.mirror{transform:scaleX(-1)}
+#text p{margin:0 0 .7em}
+#text span{transition:color .25s}
+#text span.done{color:#5a5a5a}
+#text span.cur{color:var(--acc)}
+#marker{position:absolute;left:0;right:0;top:30vh;height:0;pointer-events:none}
+#marker:before,#marker:after{content:"";position:absolute;top:-10px;border:10px solid transparent}
+#marker:before{left:0;border-left:14px solid var(--acc)}
+#marker:after{right:0;border-right:14px solid var(--acc)}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;background:linear-gradient(transparent,rgba(0,0,0,.92) 35%);transition:opacity .3s}
+#bar.fade{opacity:0;pointer-events:none}
+#bar button{min-width:52px;min-height:48px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.12);font-size:16px;font-weight:600}
+#bar button.on{background:var(--acc);color:#111}
+#status{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;background:rgba(30,30,30,.85);font-size:14px;max-width:92vw;pointer-events:none}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}
+#dot.live{background:var(--ok);animation:pulse 1.4s infinite}
+#dot.err{background:var(--bad)}
+#heard{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 76px);font-size:13px;color:#777;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#dot.live{animation:none}}
+</style>
+</head>
+<body>
+
+<section id="edit">
+  <h1>Suflerius<small>Tekstas slenka pats, kai skaitai. Lietuviškai ir angliškai.</small></h1>
+  <textarea id="script" placeholder="Įklijuok tekstą čia…" spellcheck="false"></textarea>
+  <div class="row"><span class="lbl">Kalba</span>
+    <div class="seg" id="lang"><button data-v="lt">LT</button><button data-v="en">EN</button><button data-v="lt,en">LT + EN</button></div>
+  </div>
+  <div class="row"><span class="lbl">Šriftas</span>
+    <div class="seg" id="size"><button data-v="34">S</button><button data-v="44">M</button><button data-v="56">L</button><button data-v="70">XL</button></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="mirror"> Veidrodinis vaizdas (ant teleprompterio stiklo)</label>
+  <div id="keyBox">Soniox API raktas (saugomas tik šiame telefone).
+    <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Įklijuok raktą">
+  </div>
+  <button id="go">Pradėti</button>
+  <div id="ver"></div>
+</section>
+
+<section id="prompt" class="hidden">
+  <div id="scroller"><div id="text"></div></div>
+  <div id="marker"></div>
+  <div id="status"><span id="dot"></span><span id="stxt">Jungiamasi…</span></div>
+  <div id="heard"></div>
+  <div id="bar">
+    <button id="bBack" aria-label="Atgal">✕</button>
+    <button id="bMic" class="on">Pauzė</button>
+    <button id="bTop" aria-label="Į pradžią">⤒</button>
+    <button id="bMinus" aria-label="Mažesnis šriftas">A−</button>
+    <button id="bPlus" aria-label="Didesnis šriftas">A+</button>
+    <button id="bMirror">⇋</button>
+  </div>
+</section>
+
+<script>
+{
+const APP_VERSION = 'v0.1';
+const WS_URL = 'wss://stt-rt.soniox.com/transcribe-websocket';
+const MODEL = 'stt-rt-v6';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('suflerius.' + k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('suflerius.' + k, v); } catch (e) {} }
+};
+
+/* ---------- Nustatymai ---------- */
+const st = {
+  script: store.get('script', ''),
+  lang: store.get('lang', 'lt'),
+  size: +store.get('size', '44'),
+  mirror: store.get('mirror', '0') === '1',
+  key: store.get('key', '')
+};
+$('script').value = st.script;
+$('key').value = st.key;
+$('mirror').checked = st.mirror;
+$('ver').textContent = 'Suflerius ' + APP_VERSION;
+
+function segInit(id, cur, onPick) {
+  const el = $(id);
+  const paint = v => el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+  paint(cur);
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; paint(b.dataset.v); onPick(b.dataset.v); });
+}
+segInit('lang', st.lang, v => { st.lang = v; store.set('lang', v); });
+segInit('size', st.size, v => { st.size = +v; store.set('size', v); });
+$('mirror').addEventListener('change', e => { st.mirror = e.target.checked; store.set('mirror', st.mirror ? '1' : '0'); });
+$('script').addEventListener('input', e => { st.script = e.target.value; store.set('script', st.script); });
+$('key').addEventListener('input', e => { st.key = e.target.value.trim(); store.set('key', st.key); });
+
+/* ---------- Tekstas ir žodžiai ---------- */
+const LT = { 'ą': 'a', 'č': 'c', 'ę': 'e', 'ė': 'e', 'į': 'i', 'š': 's', 'ų': 'u', 'ū': 'u', 'ž': 'z' };
+const norm = w => w.toLowerCase().replace(/[ąčęėįšųūž]/g, c => LT[c]).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+
+let words = [];   // [{n: normalizuotas, el: span}]
+let pos = -1;     // paskutinis perskaitytas žodis
+
+function buildText() {
+  const box = $('text');
+  box.textContent = '';
+  words = [];
+  const paras = st.script.split(/\n\s*\n|\n/).map(s => s.trim()).filter(Boolean);
+  for (const para of paras) {
+    const p = document.createElement('p');
+    para.split(/\s+/).forEach((raw, i) => {
+      if (i) p.appendChild(document.createTextNode(' '));
+      const s = document.createElement('span');
+      s.textContent = raw;
+      const n = norm(raw);
+      if (n) words.push({ n, el: s });
+      p.appendChild(s);
+    });
+    box.appendChild(p);
+  }
+  applyLook();
+}
+function applyLook() {
+  $('text').style.fontSize = st.size + 'px';
+  $('text').classList.toggle('mirror', st.mirror);
+  $('bMirror').classList.toggle('on', st.mirror);
+}
+let painted = -1;
+function paint() {
+  const a = Math.min(painted, pos), b = Math.max(painted, pos);
+  for (let i = Math.max(0, a - 1); i <= Math.min(words.length - 1, b + 1); i++) {
+    words[i].el.classList.toggle('done', i <= pos);
+    words[i].el.classList.toggle('cur', i === pos + 1);
+  }
+  painted = pos;
+}
+
+/* ---------- Atpažinto teksto sulyginimas su scenarijumi ---------- */
+function lev(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length; let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+function sim(a, b) {
+  if (a === b) return a.length <= 3 ? 0.6 : 1; // trumpi žodžiai (ir, kad, tai) mažai ką reiškia
+  if (a.length < 3 || b.length < 3) return 0;
+  let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  const mx = Math.max(a.length, b.length);
+  let s = 1 - lev(a, b) / mx;
+  if (p >= 4 || p >= Math.min(a.length, b.length) - 1) s = Math.max(s, 0.8); // lietuviškos galūnės
+  return s >= 0.6 ? s : 0;
+}
+// Grąžina geriausią vietą scenarijuje pagal paskutinius ištartus žodžius.
+function locate(spoken) {
+  const K = Math.min(6, spoken.length);
+  if (!K) return null;
+  const sp = spoken.slice(-K);
+  const lo = Math.max(0, pos - 40), hi = Math.min(words.length - 1, pos + 45);
+  let best = null;
+  for (let j = lo; j <= hi; j++) {
+    // DP: sp[0..K) su words[j-L..j], paskutinis scenarijaus žodis j turi būti sulygintas
+    const L = K + 3, start = Math.max(0, j - L + 1), seg = j - start + 1;
+    let dp = Array.from({ length: K + 1 }, () => new Float32Array(seg + 1));
+    for (let a = 1; a <= K; a++) for (let b = 1; b <= seg; b++) {
+      const s = sim(sp[a - 1], words[start + b - 1].n);
+      dp[a][b] = Math.max(dp[a - 1][b], dp[a][b - 1], s ? dp[a - 1][b - 1] + s : 0);
+    }
+    // j turi būti sulygintas su kažkuriuo ištartu žodžiu a; po jo likę ištarti žodžiai baudžiami
+    let sc = -1;
+    for (let a = 1; a <= K; a++) {
+      const s = sim(sp[a - 1], words[j].n);
+      if (!s) continue;
+      const v = dp[a - 1][seg - 1] + s - 0.25 * (K - a);
+      if (v > sc) sc = v;
+    }
+    if (sc < 0) continue;
+    const d = j - pos;
+    sc -= d > 4 ? 0.02 * (d - 4) : d < 0 ? 0.08 * -d : 0;
+    if (!best || sc > best.sc) best = { j, sc };
+  }
+  if (!best) return null;
+  const d = best.j - pos;
+  if (d === 0) return null;
+  if (d < 0 && best.sc < 2.6) return null;              // grįžti atgal: tik aiškiai pakartojus frazę
+  if (best.sc >= 1.5) return best.j;
+  if (best.sc >= 0.8 && d >= 1 && d <= 3 && words[best.j].n.length >= 4) return best.j;
+  return null;
+}
+
+/* ---------- Slinkimas ---------- */
+let userScroll = false, userTimer = 0, target = 0;
+const scroller = $('scroller');
+const markerY = () => scroller.clientHeight * 0.30;
+function setTargetFromPos() {
+  const w = words[Math.min(words.length - 1, pos + 1)];
+  if (!w) return;
+  target = Math.max(0, w.el.offsetTop - markerY() + 4);
+}
+function frame() {
+  if (!$('prompt').classList.contains('hidden')) {
+    if (!userScroll) {
+      const d = target - scroller.scrollTop;
+      if (Math.abs(d) > 0.5) scroller.scrollTop += d * 0.12;
+    }
+    requestAnimationFrame(frame);
+  }
+}
+function moveTo(j) {
+  pos = Math.max(-1, Math.min(words.length - 1, j));
+  paint(); setTargetFromPos();
+}
+// Ranka paslinkus: nauja vieta pagal žymeklį
+function userScrolled() {
+  userScroll = true; clearTimeout(userTimer);
+  userTimer = setTimeout(() => {
+    userScroll = false;
+    const y = scroller.scrollTop + markerY();
+    let k = 0;
+    for (let i = 0; i < words.length; i++) { if (words[i].el.offsetTop <= y) k = i; else break; }
+    pos = k - 1; paint(); setTargetFromPos();
+    finalText = ''; // ankstesni žodžiai nebetraukia atgal
+  }, 900);
+}
+['touchstart', 'touchmove', 'wheel'].forEach(t => scroller.addEventListener(t, userScrolled, { passive: true }));
+
+/* ---------- Mikrofonas -> Soniox ---------- */
+let ws = null, ctx = null, stream = null, node = null, srcNode = null, listening = false, wanted = false, kaTimer = 0;
+let finalText = '', pcmBuf = [], pcmLen = 0;
+
+function status(txt, kind) { $('stxt').textContent = txt; $('dot').className = kind || ''; }
+
+const WORKLET = `class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('pcm-tap',P);`;
+
+async function startAudio() {
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  srcNode = ctx.createMediaStreamSource(stream);
+  try {
+    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+    await ctx.audioWorklet.addModule(url);
+    node = new AudioWorkletNode(ctx, 'pcm-tap');
+    node.port.onmessage = e => onPcm(e.data);
+  } catch (e) {
+    node = ctx.createScriptProcessor(4096, 1, 1);
+    node.onaudioprocess = e => onPcm(e.inputBuffer.getChannelData(0).slice(0));
+  }
+  const mute = ctx.createGain(); mute.gain.value = 0;
+  srcNode.connect(node); node.connect(mute); mute.connect(ctx.destination);
+}
+function stopAudio() {
+  try { srcNode && srcNode.disconnect(); node && node.disconnect(); } catch (e) {}
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = node = srcNode = null;
+}
+let rest = new Float32Array(0);
+function onPcm(f32) {
+  if (!listening || !ws || ws.readyState !== 1) return;
+  // Sumažinam dažnį iki 16 kHz (vidurkis) ir verčiam į Int16
+  const ratio = ctx.sampleRate / 16000;
+  const buf = new Float32Array(rest.length + f32.length);
+  buf.set(rest); buf.set(f32, rest.length);
+  const n = Math.floor(buf.length / ratio);
+  const out = new Int16Array(n);
+  for (let o = 0; o < n; o++) {
+    const a = Math.floor(o * ratio), b = Math.max(a + 1, Math.floor((o + 1) * ratio));
+    let s = 0; for (let k = a; k < b; k++) s += buf[k];
+    out[o] = Math.max(-32768, Math.min(32767, (s / (b - a)) * 32767));
+  }
+  rest = buf.slice(Math.floor(n * ratio));
+  pcmBuf.push(out); pcmLen += out.length;
+  if (pcmLen >= 1600) { // ~100 ms
+    const all = new Int16Array(pcmLen); let k = 0;
+    for (const c of pcmBuf) { all.set(c, k); k += c.length; }
+    ws.send(all.buffer); pcmBuf = []; pcmLen = 0;
+  }
+}
+
+function openWs() {
+  return new Promise((resolve, reject) => {
+    status('Jungiamasi…');
+    const sock = new WebSocket(WS_URL, ['soniox-api-key', st.key]);
+    sock.binaryType = 'arraybuffer';
+    let opened = false;
+    sock.onopen = () => {
+      opened = true;
+      const langs = st.lang.split(',');
+      const cfg = {
+        model: MODEL, audio_format: 'pcm_s16le', sample_rate: 16000, num_channels: 1,
+        language_hints: langs, language_hints_strict: langs.length === 1,
+        context: { text: st.script.slice(0, 8000) }
+      };
+      sock.send(JSON.stringify(cfg));
+      resolve(sock);
+    };
+    sock.onmessage = e => onResult(e.data);
+    sock.onerror = () => { if (!opened) reject(new Error('Nepavyko prisijungti prie Soniox')); };
+    sock.onclose = () => {
+      if (ws === sock) ws = null;
+      if (wanted && listening) { status('Ryšys nutrūko, jungiamasi iš naujo…', 'err'); setTimeout(() => { if (wanted) resume(); }, 1200); listening = false; }
+    };
+  });
+}
+function onResult(data) {
+  let m; try { m = JSON.parse(data); } catch (e) { return; }
+  if (m.error_code || m.error_message) {
+    const bad = /auth|key|unauthor/i.test((m.error_type || '') + ' ' + (m.error_message || ''));
+    status(bad ? 'Neteisingas Soniox API raktas' : 'Klaida: ' + (m.error_message || m.error_type), 'err');
+    wanted = false; listening = false; $('bMic').classList.remove('on'); $('bMic').textContent = 'Klausyti';
+    return;
+  }
+  if (!m.tokens) return;
+  let nonFinal = '';
+  for (const t of m.tokens) {
+    if (t.text === '<end>' || t.text === '<fin>') continue;
+    if (t.is_final) finalText += t.text; else nonFinal += t.text;
+  }
+  if (finalText.length > 600) finalText = finalText.slice(-400);
+  feed(finalText + nonFinal);
+}
+function feed(text) {
+  const heard = text.trim();
+  $('heard').textContent = heard.slice(-80);
+  const spoken = heard.split(/\s+/).map(norm).filter(Boolean);
+  const j = locate(spoken);
+  if (j !== null) moveTo(j);
+}
+
+async function resume() {
+  if (!st.key) { status('Įvesk Soniox API raktą', 'err'); $('bMic').classList.remove('on'); $('bMic').textContent = 'Klausyti'; return; }
+  wanted = true;
+  try {
+    if (!stream) await startAudio(); else await ctx.resume();
+    if (!ws) ws = await openWs();
+    listening = true; finalText = '';
+    status('Klausosi', 'live');
+    $('bMic').classList.add('on'); $('bMic').textContent = 'Pauzė';
+    clearInterval(kaTimer);
+    kaTimer = setInterval(() => { if (ws && ws.readyState === 1 && !listening) ws.send(JSON.stringify({ type: 'keepalive' })); }, 10000);
+  } catch (e) {
+    wanted = false; listening = false;
+    const msg = e && e.name === 'NotAllowedError' ? 'Leisk naudoti mikrofoną (Settings → Safari → Microphone)' : (e.message || 'Nepavyko įjungti mikrofono');
+    status(msg, 'err');
+    $('bMic').classList.remove('on'); $('bMic').textContent = 'Klausyti';
+  }
+}
+function pause() {
+  listening = false; wanted = false;
+  status('Pauzė');
+  $('bMic').classList.remove('on'); $('bMic').textContent = 'Klausyti';
+}
+function stopAll() {
+  pause(); clearInterval(kaTimer);
+  if (ws) { try { ws.send(''); } catch (e) {} const s = ws; ws = null; setTimeout(() => { try { s.close(); } catch (e) {} }, 1500); }
+  stopAudio();
+}
+
+/* ---------- Ekrano neužgesinimas ---------- */
+let wl = null;
+async function wake(on) { try { if (on && 'wakeLock' in navigator) wl = await navigator.wakeLock.request('screen'); else if (!on && wl) { await wl.release(); wl = null; } } catch (e) {} }
+
+/* ---------- Valdikliai ---------- */
+let barTimer = 0;
+function showBar() { $('bar').classList.remove('fade'); clearTimeout(barTimer); barTimer = setTimeout(() => { if (listening) $('bar').classList.add('fade'); }, 3500); }
+$('prompt').addEventListener('click', e => { if (!e.target.closest('#bar')) showBar(); });
+$('bar').addEventListener('click', showBar);
+
+$('go').addEventListener('click', () => {
+  if (!st.script.trim()) { $('script').focus(); return; }
+  buildText(); pos = -1; painted = -1; paint();
+  $('edit').classList.add('hidden'); $('prompt').classList.remove('hidden');
+  scroller.scrollTop = 0; target = 0; requestAnimationFrame(frame);
+  wake(true); showBar();
+  resume(); // paspaudimas = leidimas mikrofonui ir garsui
+});
+$('bBack').addEventListener('click', () => { stopAll(); wake(false); $('prompt').classList.add('hidden'); $('edit').classList.remove('hidden'); });
+$('bMic').addEventListener('click', () => { if (listening) pause(); else resume(); });
+$('bTop').addEventListener('click', () => { finalText = ''; moveTo(-1); });
+$('bMinus').addEventListener('click', () => { st.size = Math.max(24, st.size - 6); store.set('size', st.size); applyLook(); setTargetFromPos(); });
+$('bPlus').addEventListener('click', () => { st.size = Math.min(110, st.size + 6); store.set('size', st.size); applyLook(); setTargetFromPos(); });
+$('bMirror').addEventListener('click', () => { st.mirror = !st.mirror; store.set('mirror', st.mirror ? '1' : '0'); $('mirror').checked = st.mirror; applyLook(); });
+window.addEventListener('resize', setTargetFromPos);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !$('prompt').classList.contains('hidden')) {
+    wake(true);
+    if (wanted && !listening) resume();
+  } else if (document.visibilityState === 'hidden' && listening) {
+    listening = false; // iPhone užrakinus mikrofonas sustoja; grįžus tęsiam
+    stopAudio();
+  }
+});
+
+// Testams naršyklėje be mikrofono: __suflerius.feed("ištartas tekstas")
+window.__suflerius = { feed, get pos() { return pos; } };
+
+/* ---------- Offline (PWA) ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
